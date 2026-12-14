@@ -1,38 +1,32 @@
 # Notes Application Architecture
 
-## Summary
-A layered Spring Boot monolith provides REST CRUD APIs and serves a static HTML/CSS/JavaScript/Bootstrap UI. Spring Data JPA persists notes in H2.
+## Overview
+Layered Spring Boot monolith for the approved single-user local scope (US-001–US-005). A browser UI calls a JSON HTTP API; the API delegates to a service and repository backed by an embedded H2 database.
 
+## Components
 | Component | Responsibility | Interactions |
 |---|---|---|
-| Static web UI | Create, view, edit, confirm-delete, and display states | Calls REST API; updates DOM |
-| REST controller | Receive HTTP requests and apply request validation | Calls note service |
-| Note service | Enforce CRUD, trimming, validation, and missing-record behavior | Calls JPA repository |
-| JPA repository | Perform note CRUD and ordered retrieval | Reads/writes H2 |
-| H2 database | Persist notes in the project runtime | Used by JPA |
+| Browser UI (HTML/CSS/JS/Bootstrap) | Single-screen create/edit form, note list with details, delete confirmation, empty/success/error messages (FR-001, 003–006; NFR-001) | Calls REST API via fetch; renders responses |
+| Web/API layer (controller + exception handler) | Map HTTP routes to note operations; translate validation and not-found failures into error responses | UI; Note service |
+| Note service | Orchestrate CRUD; enforce non-blank title/description; report missing notes; leave stored data untouched on invalid update (BR-001, BR-002) | API layer; repository |
+| Persistence repository (Spring Data JPA) | Read/write Note entities | Service; H2 |
+| H2 database | Local persistent note storage (D-001) | Repository |
 
 ## Technology Choices
-- Java 21 and Spring Boot 3.4.4 for the approved Java/Maven backend stack.
-- Spring Web, Bean Validation, and Spring Data JPA for APIs, validation, and persistence.
-- H2 file mode for local durable storage.
-- HTML, CSS, JavaScript, and Bootstrap for the approved browser UI.
-- Maven for build and JUnit 5 test execution.
+- **Mandated:** Java, Spring Boot, Maven, H2, HTML, CSS, JavaScript, Bootstrap.
+- **Design choices (not mandated by requirements):** Spring Web (REST/JSON), Bean Validation, Spring Data JPA, JUnit 5 for tests. They keep UI, rules, and storage separated (NFR-004).
+- H2 in file mode so notes survive restarts (FR-001, FR-003).
 
-## Data Flow
-`Browser -> REST Controller -> Note Service -> JPA Repository -> H2`  
-Responses return in the reverse direction as JSON; JavaScript refreshes the UI after mutations.
+## Data Flow and Decisions
+- Write: UI → API → service validation → repository → H2 → response → UI shows message and reloads list.
+- Read: UI → API → service → repository → H2 → current notes or empty list; selecting a note shows full details.
+- Delete runs only after UI confirmation; cancel sends no request (BR-003).
+- Errors return structured messages rather than failing, so invalid input never crashes the app (NFR-003).
+- Static UI files are served by Spring Boot; no separate frontend server.
 
-## Significant Decisions
-- CRUD resource: `/api/notes`, with ID-based update/delete operations.
-- Title and description are mandatory, trimmed, and limited to the entity constraints.
-- Invalid create/update operations stop before repository mutation.
-- Missing update/delete resources return not-found errors; delete UI requires confirmation.
-- List retrieval reflects create/update/delete state and supports an empty-state message.
+## Constraints and Risks
+- Local, single-user; no authentication, sharing, attachments, or cloud sync (C-001).
+- **Q-001 unresolved:** how "the same request" is identified is undecided. No dedupe mechanism is designed; FR-002 is flagged as blocked until a human decides. Content-based dedupe could wrongly reject distinct notes.
+- Verify ≤2s operations (NFR-002) and desktop-browser support (NFR-006) during verification.
 
-## Risks and Constraints
-- Single-user H2/file usage; no authentication or multi-user isolation is included.
-- H2 locking may affect concurrent application processes.
-- `Q-001` repeated-submission semantics and `Q-002` exact API/UI text remain open, not silently resolved.
-- No search feature is included because it is outside the Confluence-approved requirements.
-
-**Approval Status:** APPROVED. Gate 2 is true.
+**Approval status:** APPROVED by Potla Shabana at 2026-12-14T21:09:05Z.

@@ -1,69 +1,35 @@
 # Notes Application Requirements
-
-## Scope and Sources
-Single-user local CRUD web application. Sources: Confluence project page 4194305 and US-001–US-005 (8355841, 8552449, 8355867, 8355875, 8355883). Stack: Java, Spring Boot, Maven, H2, HTML, CSS, JavaScript, Bootstrap.
-
+Scope: single-user local notes CRUD; no auth, sharing, attachments, cloud sync. Source: Confluence 4194305 + US-001–005.
 ## User Stories
-| ID | Title | Description | Priority | Source |
-|---|---|---|---|---|
-| US-001 | Create a New Note | Create a note with title and description | High | 8355841 |
-| US-002 | View All Notes | View saved notes and individual details | High | 8552449 |
-| US-003 | Update an Existing Note | Edit and save an existing note | High | 8355867 |
-| US-004 | Delete an Existing Note | Confirm and remove an existing note | Medium | 8355875 |
-| US-005 | Validate Note Input | Prevent incomplete or whitespace-only notes | High | 8355883 |
-
-## Functional Requirements
-| ID | Requirement | Story | Priority |
+| ID | Title | Description | Source |
 |---|---|---|---|
-| FR-001 | Create a note only with valid, non-blank title and description | US-001 | High |
-| FR-002 | Prevent duplicate records from repeated submission of the same create request | US-001 | High |
-| FR-003 | Display all notes, each title, and selected complete details; show empty state | US-002 | High |
-| FR-004 | Refresh list after create, update, or delete | US-002 | High |
-| FR-005 | Edit title/description; validate and persist valid updates only | US-003 | High |
-| FR-006 | Return an appropriate error for a missing note; never overwrite data with invalid updates | US-003 | High |
-| FR-007 | Request confirmation, delete on confirm, preserve on cancel, and handle missing notes | US-004 | Medium |
-| FR-008 | Reject empty/whitespace title or description and allow correction/re-submission | US-005 | High |
-| FR-009 | Show success/error/empty-state messages and persist notes in H2 | US-001–US-005 | High |
-
+| US-001<br>US-002<br>US-003<br>US-004<br>US-005 | Create a New Note<br>View All Notes<br>Update an Existing Note<br>Delete an Existing Note<br>Validate Note Input | Create note with title/description<br>List notes; view full details<br>Edit title/description<br>Delete after confirmation<br>Reject empty/whitespace input | 8355841 (High)<br>8552449 (High)<br>8355867 (High)<br>8355875 (Medium)<br>8355883 (High) |
+## Functional Requirements
+| ID | Requirement | Related Story | Priority |
+|---|---|---|---|
+| FR-001<br>FR-002<br>FR-003<br>FR-004<br>FR-005<br>FR-006 | Create option; enter title+description; save valid note to H2; success message; note appears in list<br>No duplicate records from repeated submission of the same request<br>List all notes from H2 with titles in organized format; select for full details; empty-state message; refresh after changes<br>Edit shows existing values; validate; save to H2; success; list updated; error if note missing; invalid update never overwrites<br>Delete option with confirmation; confirm removes from H2; cancel leaves unchanged; success; handle nonexistent note<br>Reject empty/whitespace title and description with messages; never save invalid; allow correction/resubmit; no crash | US-001<br>US-001<br>US-002<br>US-003<br>US-004<br>US-005 | High<br>High<br>High<br>High<br>Medium<br>High |
 ## Non-Functional Requirements
 | ID | Category | Requirement | Acceptance Measure |
 |---|---|---|---|
-| NFR-001 | Usability | Simple, discoverable interface | Create/view/update/delete are accessible |
-| NFR-002 | Performance | Common operations complete within 2 seconds locally | Normal local timing meets limit |
-| NFR-003 | Reliability | Invalid input/missing records do not crash or corrupt data | Negative tests pass |
-| NFR-004 | Data Integrity | Updates/deletes affect only the intended valid record | Unit tests verify unchanged invalid records |
-| NFR-005 | Compatibility | Support modern desktop browsers | Core flows work in a current browser |
-
+| NFR-001<br>NFR-002<br>NFR-003<br>NFR-004<br>NFR-005<br>NFR-006 | Usability<br>Performance<br>Reliability<br>Maintainability<br>Data Integrity<br>Compatibility | Simple, user-friendly UI<br>Common ops within 2s locally<br>Invalid input causes no crash<br>Modular code<br>No unintended modify/delete<br>Modern desktop browsers | Core CRUD on one screen<br>Measured ≤2s<br>Invalid requests return errors<br>Layered structure<br>Only targeted record changes<br>Core flows work in current browsers |
 ## Acceptance Criteria
-| Story | Criterion | Given | When | Then |
+| Story ID | Criterion ID | Given | When | Then |
 |---|---|---|---|---|
-| US-001 | AC-001 | Valid fields | Create submitted once | One note is saved and listed |
-| US-001/5 | AC-002 | Empty/whitespace fields | Create submitted | No record is created; validation message appears |
-| US-002 | AC-003 | Saved or no notes | List/details requested | Titles/details or empty state are displayed |
-| US-003 | AC-004 | Existing valid note | Valid update submitted | Database and list show update; success appears |
-| US-003/5 | AC-005 | Missing/invalid update | Update submitted | Existing data remains unchanged; error appears |
-| US-004 | AC-006 | Existing note | Confirm/cancel delete | Confirm removes record; cancel preserves it |
-| US-004 | AC-007 | Missing note | Delete attempted | Appropriate error appears; no crash |
-
-## Business Rules and Open Questions
+| US-001<br>US-002<br>US-003<br>US-004<br>US-005 | AC-001<br>AC-002<br>AC-003<br>AC-004<br>AC-005 | Valid title/description<br>Notes exist or none<br>Existing or missing note<br>Existing or nonexistent note<br>Blank/whitespace field | User saves<br>Opens list / selects note<br>Edits valid/invalid<br>Confirms/cancels delete<br>Submits, then corrects | Stored in H2, success, listed; repeat creates one record<br>Titles or empty message; full details on select<br>Valid saved; missing → error; invalid keeps old data<br>Confirm removes; cancel unchanged; nonexistent → error<br>Message shown, not saved, corrected resubmit succeeds |
+## Business Rules
 | Rule ID | Rule | Validation |
 |---|---|---|
-| BR-001 | Title and description are mandatory and whitespace-only is invalid | Trimmed values are non-empty |
-| BR-002 | Invalid create/update never persists a record or overwrites valid data | Repository mutation occurs only after validation |
-| BR-003 | Delete requires confirmation | Cancel performs no mutation |
-
+| BR-001<br>BR-002<br>BR-003 | Title/description mandatory; whitespace invalid<br>Invalid update must not overwrite valid data<br>Deletion requires confirmation | Reject blank/whitespace<br>Stored note unchanged after rejection<br>Cancel deletes nothing |
+## Dependencies and Constraints
+| ID | Type | Description | Impact |
+|---|---|---|---|
+| D-001<br>C-001 | Dependency<br>Constraint | Stack: HTML/CSS/JS, Java, H2, Maven<br>Local single-user; no auth, sharing, attachments, cloud sync | Persist in H2<br>Out of scope |
+## Open Questions
 | ID | Question | Impact | Status |
 |---|---|---|---|
-| Q-001 | What exactly constitutes repeated submission for duplicate prevention? | FR-002 implementation | Open |
-| Q-002 | Confirm REST response codes and exact UI success text? | API/UI consistency | Open |
-
+| Q-001 | How is "the same request" identified (retry/idempotency key vs identical content)? | FR-002 | Open; source gives outcome only |
 ## Traceability
-| Story | Requirements | Acceptance Criteria |
+| Story ID | Requirement IDs | Acceptance Criteria IDs |
 |---|---|---|
-| US-001 | FR-001, FR-002, FR-009 | AC-001, AC-002 |
-| US-002 | FR-003, FR-004, FR-009 | AC-003 |
-| US-003 | FR-004, FR-005, FR-006, FR-009 | AC-004, AC-005 |
-| US-004 | FR-004, FR-007, FR-009 | AC-006, AC-007 |
-| US-005 | FR-008, FR-009 | AC-002, AC-005 |
-
-**Approval Status:** DRAFT — NOT APPROVED. Gate 1 is false.
+| US-001<br>US-002<br>US-003<br>US-004<br>US-005 | FR-001, FR-002, FR-006<br>FR-003<br>FR-004, FR-006<br>FR-005<br>FR-006 | AC-001<br>AC-002<br>AC-003<br>AC-004<br>AC-005 |
+**Approval Status:** APPROVED by Potla Shabana for Gate 1 at 2026-12-14T20:33:14Z. Q-001 open; must not be invented.

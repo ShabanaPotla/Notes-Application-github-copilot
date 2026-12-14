@@ -1,6 +1,7 @@
 package com.notes.note;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -29,9 +30,18 @@ public class NoteService {
     public Note create(NoteRequest request) {
         String title = validateField(request.title(), "Title is required");
         String description = validateField(request.description(), "Description is required");
+        String requestKey = request.requestKey() == null || request.requestKey().isBlank()
+                ? null : request.requestKey().trim();
+        if (requestKey != null) {
+            Optional<Note> existing = repository.findByRequestKey(requestKey);
+            if (existing.isPresent()) {
+                return existing.get();
+            }
+        }
         Note note = new Note();
         note.setTitle(title);
         note.setDescription(description);
+        note.setRequestKey(requestKey);
         return repository.save(note);
     }
 

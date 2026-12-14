@@ -2,6 +2,8 @@ package com.notes.note;
 
 import java.time.LocalDateTime;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -30,6 +32,10 @@ public class Note {
     @Column(nullable = false, length = 10000)
     private String description;
 
+    @JsonIgnore
+    @Column(unique = true, length = 64)
+    private String requestKey;
+
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
@@ -54,6 +60,8 @@ public class Note {
     public void setTitle(String title) { this.title = title; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+    public String getRequestKey() { return requestKey; }
+    public void setRequestKey(String requestKey) { this.requestKey = requestKey; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
 }
