@@ -1,2 +1,75 @@
-body { min-height: 100vh; }
-.note-description { white-space: pre-wrap; }
+:root {
+  color-scheme: light;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #172033;
+  background: #f3f4f6;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+button, input, textarea { font: inherit; }
+button { cursor: pointer; }
+button:disabled, input:disabled, textarea:disabled { cursor: not-allowed; opacity: .65; }
+[hidden] { display: none !important; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+:focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+
+.container { width: min(100% - 2rem, 1040px); margin-inline: auto; }
+.hero { padding-top: 1.5rem; }
+.brand h1 { margin: 0; font-size: 2rem; }
+.content { margin-top: 1.25rem; padding-bottom: 3rem; }
+.card, .note-card { border: 1px solid #d1d5db; border-radius: 10px; background: #fff; }
+.composer .card-body { padding: 1.5rem; }
+.composer-title, .notes-heading { font-size: 1.25rem; margin: 0 0 1rem; }
+.mb-3 { margin-bottom: 1rem; }
+.form-label { display: block; margin-bottom: .3rem; font-weight: 500; }
+.form-control {
+  display: block; width: 100%; padding: .6rem .75rem;
+  border: 1px solid #9ca3af; border-radius: 7px; background: #fff; color: inherit;
+}
+.form-control:focus { border-color: #2563eb; }
+textarea.form-control { min-height: 130px; resize: vertical; }
+.d-flex, .dialog-actions { display: flex; flex-wrap: wrap; }
+.gap-2, .dialog-actions { gap: .5rem; }
+.btn { border: 1px solid transparent; border-radius: 7px; padding: .55rem 1.1rem; font-weight: 500; }
+.btn-accent { background: #2563eb; border-color: #2563eb; color: #fff; }
+.btn-accent:hover:not(:disabled) { background: #1d4ed8; }
+.btn-light { background: #e5e7eb; color: #172033; }
+.btn-light:hover:not(:disabled) { background: #d1d5db; }
+.btn-danger { background: #b91c1c; color: #fff; }
+.btn-danger:hover:not(:disabled) { background: #991b1b; }
+.toast-zone { margin-top: 1rem; }
+.alert { padding: .8rem 1rem; border-radius: 7px; font-weight: 500; overflow-wrap: anywhere; }
+.alert-success { background: #dcfce7; color: #166534; }
+.alert-danger { background: #fee2e2; color: #991b1b; }
+.notes-heading { margin: 1.5rem 0 .75rem; }
+#notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.note-card { padding: 1.5rem; min-width: 0; }
+.note-title { margin: 0 0 .5rem; font-size: 1.1rem; overflow-wrap: anywhere; }
+.note-description, .note-detail { white-space: pre-wrap; overflow-wrap: anywhere; color: #475569; }
+.note-description { margin: 0; }
+.note-preview { display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.note-detail { padding: .85rem; margin-top: .75rem; border-radius: 7px; background: #f1f5f9; }
+.note-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+.icon-btn { border: 0; border-radius: 7px; padding: .4rem .8rem; font-size: .875rem; font-weight: 600; }
+.icon-btn.details { background: #f1f5f9; color: #334155; }
+.icon-btn.edit { background: #eef2ff; color: #3730a3; }
+.icon-btn.delete { background: #fef2f2; color: #b91c1c; }
+.icon-btn:hover:not(:disabled) { filter: brightness(.95); }
+.empty { grid-column: 1 / -1; margin: 0; padding: .25rem 0; color: #475569; }
+
+dialog { width: min(28rem, calc(100% - 2rem)); border: 1px solid #d1d5db; border-radius: 10px; padding: 1.5rem; color: #172033; }
+dialog::backdrop { background: rgba(15, 23, 42, .55); }
+dialog h2 { margin: 0 0 .75rem; font-size: 1.25rem; }
+dialog p { margin: 0 0 1.5rem; color: #475569; }
+.dialog-actions { justify-content: flex-end; }
+
+@media (max-width: 575px) {
+  .hero { padding-top: 1rem; }
+  .composer .card-body, .note-card { padding: 1rem; }
+  #notes { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
