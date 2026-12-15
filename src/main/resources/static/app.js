@@ -6,15 +6,20 @@ const notesElement = document.getElementById("notes");
 const errorElement = document.getElementById("error");
 const successElement = document.getElementById("success");
 const cancel = document.getElementById("cancel");
+const saveButton = document.getElementById("save");
 const countElement = document.getElementById("count");
 const formTitle = document.getElementById("form-title");
-const formIcon = document.getElementById("form-icon");
+const loadingStatus = document.getElementById("loading-status");
+const confirmDialog = document.getElementById("confirm-modal");
 const confirmButton = document.getElementById("confirm-delete");
-const confirmModal = new bootstrap.Modal(document.getElementById("confirm-modal"));
+const cancelDelete = document.getElementById("cancel-delete");
 
-const STRIPES = ["#6366f1", "#8b5cf6", "#ec4899", "#f59e0b", "#10b981", "#0ea5e9"];
+let busy = false;
 let pendingDeleteId = null;
 let hideTimer = null;
+const newKey = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
+// Reuse a create key after failure until the user changes or resets the draft.
+let createKey = newKey();
 
 async function api(path, options = {}) {
   const response = await fetch(path, {
@@ -29,83 +34,128 @@ async function api(path, options = {}) {
   return response.status === 204 ? null : response.json();
 }
 
-function escapeText(value) {
-  const element = document.createElement("div");
-  element.textContent = value;
-  return element.innerHTML;
-}
-
-async function loadNotes() {
-  try {
-    errorElement.classList.add("d-none");
-    const notes = await api("/api/notes");
-    countElement.textContent = `${notes.length} ${notes.length === 1 ? "note" : "notes"}`;
-    if (!notes.length) {
-      notesElement.innerHTML = `
-        <div class="col-12"><div class="empty">
-          <i class="bi bi-journal-plus"></i>
-          <p>No notes available.</p>
-        </div></div>`;
-      return;
-    }
-    notesElement.innerHTML = notes.map((note, index) => `
-      <div class="col-md-6">
-        <article class="note-card" style="--stripe:${STRIPES[note.id % STRIPES.length]}; animation-delay:${Math.min(index, 8) * 40}ms">
-          <div class="card-body">
-            <h2 class="note-title">${escapeText(note.title)}</h2>
-            <p class="note-description">${escapeText(note.description)}</p>
-            <div class="note-actions">
-              <button class="icon-btn edit" data-action="edit" data-id="${note.id}"><i class="bi bi-pencil"></i> Edit</button>
-              <button class="icon-btn delete" data-action="delete" data-id="${note.id}"><i class="bi bi-trash3"></i> Delete</button>
-            </div>
-          </div>
-        </article>
-      </div>`).join("");
-  } catch (error) { showError(error); }
+function setBusy(value, message = "") {
+  busy = value;
+  [title, description, saveButton, cancel].forEach(element => { element.disabled = value; });
+  notesElement.querySelectorAll("button").forEach(button => { button.disabled = value || button.dataset.loading === "true"; });
+  form.setAttribute("aria-busy", String(value));
+  loadingStatus.textContent = message;
 }
 
 function flash(element) {
   clearTimeout(hideTimer);
-  element.classList.remove("d-none");
-  hideTimer = setTimeout(() => element.classList.add("d-none"), 5000);
+  element.hidden = false;
+  hideTimer = setTimeout(() => { element.hidden = true; }, 5000);
 }
 
 function showError(error) {
-  successElement.classList.add("d-none");
+  successElement.hidden = true;
   errorElement.textContent = error.message;
   flash(errorElement);
 }
 
 function showSuccess(message) {
-  errorElement.classList.add("d-none");
+  errorElement.hidden = true;
   successElement.textContent = message;
   flash(successElement);
 }
 
+function actionButton(label, action, id) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = `icon-btn ${action}`;
+  button.dataset.action = action;
+  button.dataset.id = String(id);
+  button.textContent = label;
+  button.disabled = busy;
+  if (action === "details") button.setAttribute("aria-expanded", "false");
+  return button;
+}
+
+async function loadNotes() {
+  try {
+    const notes = await api("/api/notes");
+    countElement.textContent = `${notes.length} ${notes.length === 1 ? "note" : "notes"}`;
+    notesElement.replaceChildren();
+    if (!notes.length) {
+      const empty = document.createElement("p");
+      empty.className = "empty";
+      empty.textContent = "No notes available.";
+      notesElement.append(empty);
+      return;
+    }
+    notes.forEach(note => {
+      const card = document.createElement("article");
+      card.className = "note-card";
+      const heading = document.createElement("h3");
+      heading.className = "note-title";
+      heading.textContent = note.title;
+      const preview = document.createElement("p");
+      preview.className = "note-description note-preview";
+      preview.textContent = note.description;
+      const detail = document.createElement("div");
+      detail.className = "note-detail";
+      detail.hidden = true;
+      detail.setAttribute("aria-live", "polite");
+      const actions = document.createElement("div");
+      actions.className = "note-actions";
+      actions.append(actionButton("Details", "details", note.id), actionButton("Edit", "edit", note.id), actionButton("Delete", "delete", note.id));
+      card.append(heading, preview, detail, actions);
+      notesElement.append(card);
+    });
+  } catch (error) { showError(error); }
+}
+
 notesElement.addEventListener("click", event => {
   const button = event.target.closest("button[data-action]");
-  if (!button) return;
-  const id = Number(button.dataset.id);
-  if (button.dataset.action === "edit") editNote(id);
-  else deleteNote(id);
+  if (!button || busy) return;
+  const id = button.dataset.id;
+  if (button.dataset.action === "details") toggleDetails(button, id);
+  else if (button.dataset.action === "edit") editNote(id);
+  else if (button.dataset.action === "delete") deleteNote(id);
 });
 
-const saveButton = document.getElementById("save");
-const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
-// One key per create attempt: a retry of the same submission reuses it, so the server stores one note.
-let createKey = newKey();
+async function toggleDetails(button, id) {
+  const detail = button.closest(".note-card").querySelector(".note-detail");
+  if (!detail.hidden) {
+    detail.hidden = true;
+    button.setAttribute("aria-expanded", "false");
+    button.textContent = "Details";
+    return;
+  }
+  button.dataset.loading = "true";
+  button.disabled = true;
+  try {
+    const note = await api(`/api/notes/${encodeURIComponent(id)}`);
+    detail.textContent = note.description;
+    detail.hidden = false;
+    button.setAttribute("aria-expanded", "true");
+    button.textContent = "Hide details";
+  } catch (error) { showError(error); }
+  finally { delete button.dataset.loading; button.disabled = busy; }
+}
 
-// Editing the text makes it a different submission, so it must not reuse an earlier key.
 [title, description].forEach(field => field.addEventListener("input", () => { createKey = newKey(); }));
 
 form.addEventListener("submit", async event => {
   event.preventDefault();
-  if (saveButton.disabled) return;
+  if (busy || confirmDialog.open) return;
   const payload = { title: title.value.trim(), description: description.value.trim() };
-  saveButton.disabled = true;
+  let invalidField = null;
+  let message = "";
+  if (!payload.title) { invalidField = title; message = "Title is required"; }
+  else if (!payload.description) { invalidField = description; message = "Description is required"; }
+  else if (title.value.length > 200) { invalidField = title; message = "Title must be at most 200 characters"; }
+  else if (description.value.length > 10000) { invalidField = description; message = "Description must be at most 10000 characters"; }
+  if (invalidField) {
+    showError(new Error(message));
+    invalidField.focus();
+    return;
+  }
+  setBusy(true, "Saving note…");
   try {
     if (noteId.value) {
-      await api(`/api/notes/${noteId.value}`, { method: "PUT", body: JSON.stringify(payload) });
+      await api(`/api/notes/${encodeURIComponent(noteId.value)}`, { method: "PUT", body: JSON.stringify(payload) });
       showSuccess("Note updated successfully.");
     } else {
       await api("/api/notes", { method: "POST", body: JSON.stringify({ ...payload, requestKey: createKey }) });
@@ -114,48 +164,53 @@ form.addEventListener("submit", async event => {
     resetForm();
     await loadNotes();
   } catch (error) { showError(error); }
-  finally { saveButton.disabled = false; }
+  finally { setBusy(false); }
 });
 
 async function editNote(id) {
+  if (busy) return;
+  setBusy(true, "Loading note…");
   try {
-    const note = await api(`/api/notes/${id}`);
+    const note = await api(`/api/notes/${encodeURIComponent(id)}`);
     noteId.value = note.id;
     title.value = note.title;
     description.value = note.description;
-    cancel.classList.remove("d-none");
     formTitle.textContent = "Edit note";
-    formIcon.className = "bi bi-pencil-square";
     form.scrollIntoView({ behavior: "smooth", block: "center" });
-    title.focus();
   } catch (error) { showError(error); }
+  finally { setBusy(false); }
+  if (noteId.value === String(id)) title.focus();
 }
 
 function deleteNote(id) {
+  if (busy || confirmDialog.open) return;
   pendingDeleteId = id;
-  confirmModal.show();
+  confirmDialog.showModal();
 }
 
+cancelDelete.addEventListener("click", () => confirmDialog.close());
+confirmDialog.addEventListener("close", () => { if (!confirmDialog.open) pendingDeleteId = null; });
 confirmButton.addEventListener("click", async () => {
+  if (busy || pendingDeleteId === null) return;
   const id = pendingDeleteId;
   pendingDeleteId = null;
-  confirmModal.hide();
-  if (id === null) return;
+  confirmDialog.close();
+  setBusy(true, "Deleting note…");
   try {
-    await api(`/api/notes/${id}`, { method: "DELETE" });
+    await api(`/api/notes/${encodeURIComponent(id)}`, { method: "DELETE" });
     showSuccess("Note deleted successfully.");
     await loadNotes();
   } catch (error) { showError(error); }
+  finally { setBusy(false); }
 });
 
 function resetForm() {
   form.reset();
   noteId.value = "";
   createKey = newKey();
-  cancel.classList.add("d-none");
   formTitle.textContent = "New note";
-  formIcon.className = "bi bi-plus-circle-fill";
 }
 
-cancel.addEventListener("click", resetForm);
-loadNotes();
+cancel.addEventListener("click", () => { if (!busy) resetForm(); });
+setBusy(true, "Loading notes…");
+loadNotes().finally(() => setBusy(false));

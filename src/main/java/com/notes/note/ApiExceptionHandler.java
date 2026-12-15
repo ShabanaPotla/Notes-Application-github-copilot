@@ -1,5 +1,6 @@
 package com.notes.note;
 
+import java.sql.SQLException;
 import java.util.Map;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -23,11 +24,25 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<Map<String, String>> handleConflict(DataIntegrityViolationException exception) {
-        String cause = String.valueOf(exception.getMostSpecificCause().getMessage()).toLowerCase();
-        String message = cause.contains("request_key")
+        String message = isRequestKeyUniqueConflict(exception)
                 ? "This request was already submitted. Refresh to see the note."
                 : "The note could not be saved because it conflicts with existing data.";
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", message));
+    }
+
+    private boolean isRequestKeyUniqueConflict(DataIntegrityViolationException exception) {
+        boolean uniqueViolation = false;
+        boolean requestKeyConstraint = false;
+        for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+            if (cause instanceof SQLException sqlException && "23505".equals(sqlException.getSQLState())) {
+                uniqueViolation = true;
+            }
+            String detail = cause.getMessage();
+            if (detail != null && detail.toLowerCase().contains("request_key")) {
+                requestKeyConstraint = true;
+            }
+        }
+        return uniqueViolation && requestKeyConstraint;
     }
 
     @ExceptionHandler(ResponseStatusException.class)
