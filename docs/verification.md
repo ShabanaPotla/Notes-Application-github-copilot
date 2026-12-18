@@ -1,28 +1,34 @@
-# Notes Application Verification
+﻿# Notes Application Verification
 
 ## Verification Scope
-JUnit 5/Maven unit verification against the approved requirements and acceptance criteria. No UI, API integration, or end-to-end testing was run.
+JUnit 5/Maven unit verification against approved requirements and acceptance criteria. No UI, API integration, smoke, or end-to-end testing was run.
+
+**Verification Results:** `Criterion/Test | Expected Result | Actual Result | Status`
 
 | Criterion/Test | Expected Result | Actual Result | Status |
 |---|---|---|---|
-| AC-001/create | Valid note is created once and returned/saved | 1 trimmed create test passes; repository save is invoked | PASS |
-| AC-002/US-005 | Blank/whitespace fields are rejected; no save | Whitespace create test passes; no save is invoked | PASS |
-| AC-003/list | Saved notes or empty state are displayed | List/empty-state UI implementation exists; no runtime UI test | PARTIAL |
-| AC-004/update | Valid existing update is saved and shown | Valid update test passes; UI reload/notification exists | PASS |
-| AC-005/update | Missing/invalid update leaves data unchanged | Missing test and invalid-update test pass; no save occurs | PASS |
-| AC-006/delete | Confirmed existing delete removes record | Delete test passes; UI confirmation exists | PASS |
-| AC-007/missing delete | Missing delete returns an appropriate error | Missing delete test returns NOT_FOUND | PASS |
-| `mvn test` | 8 tests execute successfully | BUILD SUCCESS: 8 tests, 0 failures/errors/skips | PASS |
+| AC-001/create | Valid fields create one note and return/save it | createSavesTrimmedNote passed; save invoked once | PASS |
+| AC-002/US-005 | Blank/whitespace fields are rejected without save | createRejectsWhitespace passed; save was not invoked | PASS |
+| AC-003/list | Saved titles/details or empty state are displayed | Ordered repository and UI exist; list behavior has no unit test | PARTIAL |
+| AC-004/update | Valid update persists and UI refreshes | updateChangesExistingValidNote passed; UI refresh implementation exists | PASS |
+| AC-005/update | Missing/invalid updates leave data unchanged | Both tests passed; neither invoked save | PASS |
+| AC-006/delete | Confirm/cancel delete behaves correctly | Delete-existing unit test passed; UI confirmation/cancel is implementation evidence only | PARTIAL |
+| AC-007/delete missing | Missing delete returns an appropriate error | deleteMissingNoteThrowsNotFound passed with NOT_FOUND | PASS |
+| FR-002/Q-001 repeated submission | Duplicate repeated submissions follow a confirmed rule | No rule or test exists; open requirements ambiguity CR-001/OI-001 | BLOCKED |
+| mvn test | 8 tests execute successfully | BUILD SUCCESS; 8 run, 0 failures, 0 errors, 0 skipped | PASS |
+
+## Unresolved Defects and Limitations
+- CR-001/FR-002/Q-001 remains open: repeated-submission semantics are unimplemented and untested.
+- CR-002: list retrieval is not directly unit-tested.
+- Browser UI, REST integration, H2 restart, and performance timing were not run because the approved test scope is unit-only.
+- No source or test changes were made during verification.
 
 ## Maven Evidence
 - Command: `mvn test`
-- Result: BUILD SUCCESS
-- Tests: 8; Failures: 0; Errors: 0; Skipped: 0
-- Surefire report: `target/surefire-reports/TEST-com.notes.NoteServiceTest.xml`
+- Surefire: `target/surefire-reports/com.notes.NoteServiceTest.txt`
+- Result: BUILD SUCCESS; 8 tests, 0 failures, 0 errors, 0 skipped.
 
-## Limitations
-- Repeated-submission duplicate semantics (FR-002/Q-001) remain unresolved.
-- No browser or API integration test was run.
-- H2 persistence restart behavior and performance timing were not executed under the approved unit-test scope.
+## Overall Recommendation
+PARTIAL. Core unit behavior passes, but FR-002 repeated-submission semantics are blocked by an open requirement ambiguity and list/delete-confirm coverage is incomplete for full acceptance verification.
 
-**Stage 7 Status:** APPROVED. Stage 8 may proceed.
+**Stage 7 Status:** NEEDS_HUMAN_APPROVAL. No Stage 8 action is authorized until explicit approval.

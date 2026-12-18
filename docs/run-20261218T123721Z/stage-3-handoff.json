@@ -1,0 +1,10 @@
+{
+  "stage": 3,
+  "status": "COMPLETE",
+  "artifact": "docs/design-review.md",
+  "approval": {"status":"approved","gate":"stage","approver":"Potla Shabana","approved_at":"2026-12-18T13:19:32+05:30"},
+  "inputs": ["docs/requirements.md","docs/architecture.md"],
+  "outputs": ["docs/design-review.md"],
+  "next_stage": 4,
+  "blockers": []
+}

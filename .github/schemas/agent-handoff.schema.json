@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "agent-handoff.schema.json",
+  "type": "object",
+  "required": ["stage", "status", "artifact", "approval", "inputs", "outputs", "next_stage", "blockers"],
+  "properties": {
+    "stage": { "type": "integer", "minimum": 1, "maximum": 8 },
+    "status": { "enum": ["COMPLETE", "BLOCKED", "NEEDS_HUMAN", "IN_PROGRESS"] },
+    "artifact": { "type": ["string", "null"] },
+    "approval": {
+      "type": "object",
+      "required": ["status", "gate"],
+      "properties": {
+        "status": { "enum": ["approved", "rejected", "pending", "unavailable"] },
+        "gate": { "enum": ["stage", "gate1", "gate2", "gate3"] },
+        "approver": { "type": ["string", "null"] },
+        "approved_at": { "type": ["string", "null"] }
+      }
+    },
+    "inputs": { "type": "array", "items": { "type": "string" } },
+    "outputs": { "type": "array", "items": { "type": "string" } },
+    "next_stage": { "type": ["integer", "null"] },
+    "blockers": { "type": "array", "items": { "type": "string" } }
+  },
+  "additionalProperties": false
+}
