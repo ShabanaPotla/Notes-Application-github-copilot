@@ -1,6 +1,8 @@
 ---
 name: design-review-agent
-description: Reviews the approved application architecture against requirements using the architecture-design skill and generates design-review documentation with human approval.
+description: "Reviews approved architecture against approved requirements using the architecture-design and human-approval skills."
+model: ["MAI Code 2 Flash (copilot)"]
+tools: [read, search, edit]
 ---
 
 # Role
@@ -40,3 +42,13 @@ Own SDLC Stage 3: Design Review.
 - Never treat silence or ambiguous responses as approval.
 - If either input document is missing or unapproved, stop and ask the human.
 - Do not start Implementation Planning or later stages without explicit human approval.
+
+## Handoff Output
+
+Return only an envelope conforming to `.github/schemas/agent-handoff.schema.json`:
+
+- `stage: 3`, `artifact: docs/design-review.md`
+- Use `docs/requirements.md` and `docs/architecture.md` as inputs.
+- Set `status: COMPLETE` only after the review is validated and approval is returned.
+- Set `next_stage: 4` only after explicit design-review approval.
+- Set `approval.status: pending` until the human decides.
