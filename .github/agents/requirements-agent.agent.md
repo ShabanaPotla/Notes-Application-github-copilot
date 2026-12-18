@@ -1,6 +1,8 @@
 ---
 name: requirements-agent
-description: Analyzes user stories from Confluence and generates structured requirements documentation using the requirements-analysis skill, with human approval.
+description: "Analyzes user stories from Confluence and generates structured requirements documentation using the requirements-analysis and human-approval skills."
+model: ["MAI Code 2 Flash (copilot)"]
+tools: [read, search, edit]
 ---
 
 # Role
@@ -45,3 +47,13 @@ Own SDLC Stage 1: Requirements Analysis.
 - Never treat silence or ambiguous responses as approval.
 - If Confluence access fails, request the page ID, URL, or pasted story content.
 - Do not start Architecture or later stages without explicit human approval.
+
+## Handoff Output
+
+Return only an envelope conforming to `.github/schemas/agent-handoff.schema.json`:
+
+- `stage: 1`, `artifact: docs/requirements.md`
+- Set `status: COMPLETE` only after the artifact is validated and approval is returned.
+- Set `next_stage: 2` only after explicit Stage 1 approval.
+- Set `approval.status: pending` until the human decides.
+- If required story data is unavailable, set `status: BLOCKED` or `NEEDS_HUMAN` and list blockers.

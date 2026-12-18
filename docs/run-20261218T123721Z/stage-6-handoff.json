@@ -1,0 +1,10 @@
+{
+  "stage": 6,
+  "status": "COMPLETE",
+  "artifact": "docs/review.md",
+  "approval": {"status":"approved","gate":"stage","approver":"Potla Shabana","approved_at":"2026-12-18T13:48:42+05:30"},
+  "inputs": ["docs/requirements.md","docs/architecture.md","docs/design-review.md","docs/implementation-plan.md","source","tests","Surefire reports"],
+  "outputs": ["docs/review.md"],
+  "next_stage": 7,
+  "blockers": ["FR-002/Q-001 repeated-submission semantics remain unresolved"]
+}
